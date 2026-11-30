@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
@@ -9,11 +10,11 @@ interface NavbarProps {
 }
 
 const navLinks = [
-  { label: "Pipeline", href: "#pipeline" },
-  { label: "Technology", href: "#technology" },
-  { label: "Showcase", href: "#showcase" },
-  { label: "Economics", href: "#economics" },
-  { label: "Company", href: "#company" },
+  { label: "Pipeline", href: "/#pipeline" },
+  { label: "Technology", href: "/#technology" },
+  { label: "Showcase", href: "/#showcase" },
+  { label: "Economics", href: "/#economics" },
+  { label: "Contact", href: "/#contact" },
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({ onRequestAccess }) => {
@@ -36,24 +37,25 @@ export const Navbar: React.FC<NavbarProps> = ({ onRequestAccess }) => {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
-        <a href="#" aria-label="CineAgent home">
+        <Link href="/" aria-label="CineAgent home">
           <Logo />
-        </a>
+        </Link>
 
         <nav className="hidden items-center gap-8 md:flex">
           {navLinks.map((link) => (
-            <a
+            <Link
               key={link.label}
               href={link.href}
               className="text-sm text-muted transition-colors hover:text-fg"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
         <div className="hidden md:block">
           <button
+            type="button"
             onClick={onRequestAccess}
             className="inline-flex h-9 items-center rounded-full bg-fg px-4 text-sm font-medium text-ink transition-colors hover:bg-white"
           >
@@ -62,6 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onRequestAccess }) => {
         </div>
 
         <button
+          type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           className="-mr-2 p-2 text-muted hover:text-fg md:hidden"
           aria-label="Toggle menu"
@@ -75,17 +78,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onRequestAccess }) => {
         <div className="border-t border-line px-5 pb-6 pt-2 md:hidden">
           <nav className="flex flex-col">
             {navLinks.map((link) => (
-              <a
+              <Link
                 key={link.label}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
                 className="border-b border-line py-3.5 text-[15px] text-fg"
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
           </nav>
           <button
+            type="button"
             onClick={() => {
               setMobileMenuOpen(false);
               onRequestAccess();

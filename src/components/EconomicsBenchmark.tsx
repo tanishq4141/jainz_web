@@ -23,13 +23,20 @@ const formatMoney = (value: number) =>
     ? `$${(value / 1_000_000).toFixed(2)}M`
     : `$${Math.round(value).toLocaleString()}`;
 
+const presets = [
+  { label: "Short (15 min)", runtime: 15, episodes: 1 },
+  { label: "Pilot (45 min)", runtime: 45, episodes: 1 },
+  { label: "Feature (180 min)", runtime: 180, episodes: 1 },
+  { label: "Series (8 × 45 min)", runtime: 45, episodes: 8 },
+];
+
 export const EconomicsBenchmark: React.FC = () => {
   const [runtime, setRuntime] = useState(180);
   const [episodes, setEpisodes] = useState(1);
 
   const minutes = runtime * episodes;
   const studioCost = minutes * STUDIO_COST_PER_MIN;
-  const studioMonths = Math.max(3, Math.round((minutes * STUDIO_DAYS_PER_MIN) / 30));
+  const studioMonths = Math.max(1, Math.round((minutes * STUDIO_DAYS_PER_MIN) / 30));
   const computeCost = minutes * COMPUTE_COST_PER_MIN;
   const renderHours = (minutes * RENDER_MIN_PER_MIN) / 60;
 
@@ -75,6 +82,29 @@ export const EconomicsBenchmark: React.FC = () => {
               Adjust runtime and episode count to compare a traditional
               production budget with CineAgent compute.
             </p>
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              {presets.map((p) => {
+                const active = runtime === p.runtime && episodes === p.episodes;
+                return (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => {
+                      setRuntime(p.runtime);
+                      setEpisodes(p.episodes);
+                    }}
+                    className={`rounded-full border px-3 py-1 text-[12px] transition-colors ${
+                      active
+                        ? "border-accent bg-accent/10 text-fg"
+                        : "border-line text-muted hover:border-subtle hover:text-fg"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
 
             <div className="mt-8 space-y-8">
               <label className="block">

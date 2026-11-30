@@ -74,6 +74,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
           <div className="mt-10 flex flex-wrap items-center gap-3">
             <button
+              type="button"
               onClick={onRequestAccess}
               className="group inline-flex h-12 items-center gap-2 rounded-full bg-fg px-6 text-[15px] font-medium text-ink transition-colors hover:bg-white"
             >
@@ -81,6 +82,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </button>
             <button
+              type="button"
               onClick={onWatchReel}
               className="inline-flex h-12 items-center gap-2.5 rounded-full border border-line px-6 text-[15px] text-fg transition-colors hover:border-subtle hover:bg-white/[0.03]"
             >
@@ -124,6 +126,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               {layers.map((l) => (
                 <button
                   key={l.id}
+                  type="button"
                   role="tab"
                   aria-selected={activeLayer === l.id}
                   onClick={() => setActiveLayer(l.id)}

@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Pause, Play } from "lucide-react";
+import { Check, Copy, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { SectionHeader } from "@/components/SectionHeader";
+import { AudioController, startSceneAudio } from "@/lib/cineAudio";
 
 const rawScript = `SCENE 04 — EXT. NEO-SHINJUKU CANAL ALLEY — NIGHT
 
@@ -69,13 +70,107 @@ const waveform = [
   25, 10, 20, 50, 80, 95, 60, 30, 15, 25, 60, 85, 70, 40, 20, 10,
 ];
 
+const DURATION_SEC = 10;
+const SUBTITLE_WORDS =
+  "Whoever wiped the sector nine archive left no residue. They took the genesis kernels.".split(
+    " ",
+  );
+
+const formatSec = (sec: number) => {
+  const s = Math.max(0, Math.floor(sec));
+  return `0:${s < 10 ? "0" : ""}${s}`;
+};
+
 export const InteractiveShowcase: React.FC = () => {
   const [step, setStep] = useState<StepId>("final");
   const [layerId, setLayerId] = useState<LayerId>("depth");
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [progress, setProgress] = useState(0); // 0..1
+  const [copiedBlock, setCopiedBlock] = useState<"script" | "bible" | null>(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
 
+  const audioRef = useRef<AudioController | null>(null);
+
+  const stopPlayback = useCallback(() => {
+    audioRef.current?.stop();
+    audioRef.current = null;
+    setIsPlaying(false);
+  }, []);
+
+  const startPlayback = useCallback(
+    (muted: boolean) => {
+      audioRef.current?.stop();
+      if (!muted) {
+        audioRef.current = startSceneAudio({ withVoice: true });
+      }
+      setIsPlaying(true);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    const interval = window.setInterval(() => {
+      setProgress((prev) => {
+        const next = prev + 0.05 / DURATION_SEC;
+        if (next >= 1) {
+          stopPlayback();
+          return 0;
+        }
+        return next;
+      });
+    }, 50);
+    return () => window.clearInterval(interval);
+  }, [isPlaying, stopPlayback]);
+
+  useEffect(() => {
+    return () => {
+      audioRef.current?.stop();
+    };
+  }, []);
+
+  const handleStepChange = (nextStep: StepId) => {
+    if (nextStep !== "final" && isPlaying) {
+      stopPlayback();
+    }
+    setStep(nextStep);
+  };
+
+  const togglePlay = () => {
+    if (isPlaying) {
+      stopPlayback();
+    } else {
+      startPlayback(isMuted);
+    }
+  };
+
+  const toggleMute = () => {
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    if (isPlaying) {
+      audioRef.current?.stop();
+      if (!nextMuted) {
+        audioRef.current = startSceneAudio({ withVoice: true });
+      }
+    }
+  };
+
+  const handleCopy = async (kind: "script" | "bible", text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedBlock(kind);
+      setTimeout(() => setCopiedBlock(null), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
   const layer = layerViews.find((l) => l.id === layerId)!;
+  const activeBarIndex = Math.floor(progress * waveform.length);
+  const highlightedWords = isPlaying
+    ? Math.max(1, Math.ceil(progress * SUBTITLE_WORDS.length))
+    : 0;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -103,9 +198,10 @@ export const InteractiveShowcase: React.FC = () => {
           {steps.map((s, idx) => (
             <button
               key={s.id}
+              type="button"
               role="tab"
               aria-selected={step === s.id}
-              onClick={() => setStep(s.id)}
+              onClick={() => handleStepChange(s.id)}
               className={`-mb-px flex items-baseline gap-2 border-b pb-4 text-[15px] transition-colors ${
                 step === s.id
                   ? "border-accent text-fg"
@@ -118,13 +214,28 @@ export const InteractiveShowcase: React.FC = () => {
           ))}
         </div>
 
-        <div className="mt-10">
+        <div className="mt-10" role="tabpanel">
           {step === "input" && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="overflow-hidden rounded-xl border border-line bg-surface lg:col-span-7">
                 <div className="flex items-center justify-between border-b border-line px-5 py-3 text-[13px] text-subtle">
                   <span>Premise</span>
-                  <span>Screenplay format</span>
+                  <div className="flex items-center gap-3">
+                    <span>Screenplay format</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy("script", rawScript)}
+                      aria-label="Copy screenplay premise"
+                      className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[12px] text-muted transition-colors hover:bg-raised hover:text-fg"
+                    >
+                      {copiedBlock === "script" ? (
+                        <Check className="h-3.5 w-3.5 text-accent" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      {copiedBlock === "script" ? "Copied" : "Copy"}
+                    </button>
+                  </div>
                 </div>
                 <pre className="overflow-x-auto p-5 font-mono text-[12.5px] leading-relaxed text-fg/85">
                   {rawScript}
@@ -133,7 +244,27 @@ export const InteractiveShowcase: React.FC = () => {
               <div className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface lg:col-span-5">
                 <div className="flex items-center justify-between border-b border-line px-5 py-3 text-[13px] text-subtle">
                   <span>Extracted character bible</span>
-                  <span className="font-mono">json</span>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono">json</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopy(
+                          "bible",
+                          JSON.stringify(characterBible, null, 2),
+                        )
+                      }
+                      aria-label="Copy character bible JSON"
+                      className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[12px] text-muted transition-colors hover:bg-raised hover:text-fg"
+                    >
+                      {copiedBlock === "bible" ? (
+                        <Check className="h-3.5 w-3.5 text-accent" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      {copiedBlock === "bible" ? "Copied" : "Copy"}
+                    </button>
+                  </div>
                 </div>
                 <pre className="flex-1 overflow-x-auto p-5 font-mono text-[12.5px] leading-relaxed text-fg/85">
                   {JSON.stringify(characterBible, null, 2)}
@@ -162,6 +293,7 @@ export const InteractiveShowcase: React.FC = () => {
                   {layerViews.map((l) => (
                     <button
                       key={l.id}
+                      type="button"
                       onClick={() => setLayerId(l.id)}
                       aria-pressed={layerId === l.id}
                       className={`flex items-baseline justify-between border-t border-line py-4 text-left transition-colors last:border-b ${
@@ -190,7 +322,7 @@ export const InteractiveShowcase: React.FC = () => {
                 <div
                   className="absolute inset-0 transition-transform duration-200 ease-out"
                   style={{
-                    transform: `scale(1.06) translate(${offset.x * -20}px, ${offset.y * -20}px)`,
+                    transform: `scale(${isPlaying ? 1.08 + progress * 0.06 : 1.06}) translate(${offset.x * -20}px, ${offset.y * -20}px)`,
                   }}
                 >
                   <Image
@@ -216,46 +348,100 @@ export const InteractiveShowcase: React.FC = () => {
                 </div>
 
                 <div className="absolute inset-x-0 bottom-5 flex justify-center px-4">
-                  <span className="rounded bg-black/70 px-3 py-1.5 text-[13px] text-white/90 backdrop-blur-sm">
-                    Whoever wiped the sector nine archive left no residue…
+                  <span className="rounded bg-black/75 px-3.5 py-1.5 text-[13px] text-white/75 backdrop-blur-sm">
+                    {SUBTITLE_WORDS.map((word, idx) => (
+                      <span
+                        key={idx}
+                        className={
+                          highlightedWords > 0 && idx < highlightedWords
+                            ? "text-accent transition-colors"
+                            : "text-white/90"
+                        }
+                      >
+                        {word}
+                        {idx < SUBTITLE_WORDS.length - 1 ? " " : ""}
+                      </span>
+                    ))}
                   </span>
                 </div>
               </div>
 
               <div className="mt-4 flex flex-col gap-4 rounded-xl border border-line px-5 py-4 sm:flex-row sm:items-center">
-                <button
-                  onClick={() => setIsPlaying(!isPlaying)}
-                  aria-label={isPlaying ? "Pause waveform" : "Play waveform"}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-fg text-ink"
-                >
-                  {isPlaying ? (
-                    <Pause className="h-3.5 w-3.5 fill-current" />
-                  ) : (
-                    <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
-                  )}
-                </button>
-                <div className="flex h-8 flex-1 items-center gap-[3px]">
-                  {waveform.map((val, i) => (
-                    <div
-                      key={i}
-                      className={`flex-1 rounded-full transition-all duration-300 ${
-                        isPlaying ? "bg-fg/70" : "bg-fg/25"
-                      }`}
-                      style={{
-                        height: isPlaying ? `${val}%` : `${Math.max(12, val * 0.4)}%`,
-                      }}
-                    />
-                  ))}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    aria-label={isPlaying ? "Pause scene preview" : "Play scene preview"}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-fg text-ink transition-colors hover:bg-white"
+                  >
+                    {isPlaying ? (
+                      <Pause className="h-3.5 w-3.5 fill-current" />
+                    ) : (
+                      <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    aria-label={isMuted ? "Unmute audio" : "Mute audio"}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line text-muted transition-colors hover:text-fg"
+                  >
+                    {isMuted ? (
+                      <VolumeX className="h-4 w-4" />
+                    ) : (
+                      <Volume2 className="h-4 w-4" />
+                    )}
+                  </button>
+                  <span className="ml-1 font-mono text-[12px] tabular-nums text-muted">
+                    {formatSec(progress * DURATION_SEC)} / {formatSec(DURATION_SEC)}
+                  </span>
                 </div>
-                <div className="flex gap-5 text-[13px] text-muted">
+
+                <div
+                  role="slider"
+                  aria-label="Audio playback progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(progress * 100)}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowRight") setProgress((p) => Math.min(1, p + 0.05));
+                    if (e.key === "ArrowLeft") setProgress((p) => Math.max(0, p - 0.05));
+                  }}
+                  className="flex h-8 flex-1 cursor-pointer items-center gap-[3px]"
+                >
+                  {waveform.map((val, i) => {
+                    const isPassed = i <= activeBarIndex && (isPlaying || progress > 0);
+                    const pulseBoost =
+                      isPlaying && Math.abs(i - activeBarIndex) <= 2 ? 18 : 0;
+                    const heightPct = isPlaying
+                      ? Math.min(100, val + pulseBoost)
+                      : Math.max(14, val * 0.45);
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        aria-label={`Seek to ${Math.round((i / waveform.length) * DURATION_SEC)} seconds`}
+                        onClick={() => setProgress(i / waveform.length)}
+                        className={`h-full flex-1 rounded-full transition-all duration-150 ${
+                          isPassed ? "bg-accent" : isPlaying ? "bg-fg/65" : "bg-fg/25 hover:bg-fg/45"
+                        }`}
+                        style={{ height: `${heightPct}%` }}
+                      />
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap gap-4 text-[13px] text-muted">
                   <span>−23 LUFS</span>
                   <span>−1 dBTP</span>
                   <span>Score ducked under dialogue</span>
                 </div>
               </div>
               <p className="mt-3 text-[13px] text-subtle">
-                Move the cursor over the frame to see the parallax between the
-                character and background planes.
+                Press play for synthesized score and dialogue sync, click any
+                waveform bar to seek, or move your cursor over the frame for
+                2.5D parallax.
               </p>
             </div>
           )}

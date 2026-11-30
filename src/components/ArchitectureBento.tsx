@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { Check, Copy } from "lucide-react";
 import { SectionHeader } from "@/components/SectionHeader";
 
 const stages = [
@@ -89,7 +90,18 @@ aligned = whisperx.align(
 
 export const ArchitectureBento: React.FC = () => {
   const [selected, setSelected] = useState(0);
+  const [copiedStage, setCopiedStage] = useState<number | null>(null);
   const stage = stages[selected];
+
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(stage.code);
+      setCopiedStage(selected);
+      setTimeout(() => setCopiedStage(null), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
 
   return (
     <section id="pipeline" className="py-24 md:py-32">
@@ -108,7 +120,11 @@ export const ArchitectureBento: React.FC = () => {
               return (
                 <li key={s.title} className="border-t border-line last:border-b">
                   <button
-                    onClick={() => setSelected(idx)}
+                    type="button"
+                    onClick={() => {
+                      setSelected(idx);
+                      setCopiedStage(null);
+                    }}
                     aria-pressed={isActive}
                     className="group flex w-full items-baseline gap-5 py-6 text-left"
                   >
@@ -157,7 +173,22 @@ export const ArchitectureBento: React.FC = () => {
               <div className="mt-8 overflow-hidden rounded-lg border border-line bg-ink">
                 <div className="flex items-center justify-between border-b border-line px-4 py-2.5 text-xs text-subtle">
                   <span>Stage 0{selected + 1}</span>
-                  <span className="font-mono">{stage.language}</span>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono">{stage.language}</span>
+                    <button
+                      type="button"
+                      onClick={handleCopyCode}
+                      aria-label={`Copy Stage 0${selected + 1} code`}
+                      className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[12px] text-muted transition-colors hover:bg-raised hover:text-fg"
+                    >
+                      {copiedStage === selected ? (
+                        <Check className="h-3.5 w-3.5 text-accent" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      {copiedStage === selected ? "Copied" : "Copy"}
+                    </button>
+                  </div>
                 </div>
                 <pre className="overflow-x-auto p-4 font-mono text-[12.5px] leading-relaxed text-fg/80">
                   <code>{stage.code}</code>
