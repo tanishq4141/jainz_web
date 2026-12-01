@@ -32,11 +32,11 @@ export const Footer: React.FC<FooterProps> = ({ onRequestAccess }) => (
             Generative cinema engine for long-form motion comics.
           </p>
           <address className="mt-6 text-[13px] not-italic leading-relaxed text-subtle">
-            CineAgent Technologies, Inc.
+            CineAgent Technologies
             <br />
-            548 Market St, Suite 74812
+            Sy. No. 47/11, Velankani Drive / Doddathoguru,
             <br />
-            San Francisco, CA 94104
+            Electronic City Phase 1, Bengaluru – 560100.
           </address>
         </div>
 
@@ -56,8 +56,8 @@ export const Footer: React.FC<FooterProps> = ({ onRequestAccess }) => (
           </ul>
         </div>
 
-        <div className="md:col-span-2">
-          <h4 className="text-[13px] text-subtle">Company</h4>
+        <div className="md:col-span-3">
+          <h4 className="text-[13px] text-subtle">Contact</h4>
           <ul className="mt-4 space-y-3">
             <li>
               <Link
@@ -85,6 +85,22 @@ export const Footer: React.FC<FooterProps> = ({ onRequestAccess }) => (
                 </Link>
               )}
             </li>
+            <li>
+              <a
+                href="mailto:tanishq@jainz.tech"
+                className="text-[14px] text-muted transition-colors hover:text-fg"
+              >
+                tanishq@jainz.tech
+              </a>
+            </li>
+            <li>
+              <a
+                href="tel:7841955555"
+                className="text-[14px] text-muted transition-colors hover:text-fg"
+              >
+                7841955555
+              </a>
+            </li>
           </ul>
         </div>
 
@@ -106,8 +122,8 @@ export const Footer: React.FC<FooterProps> = ({ onRequestAccess }) => (
       </div>
 
       <div className="mt-16 flex flex-col gap-2 border-t border-line pt-8 text-[13px] text-subtle sm:flex-row sm:justify-between">
-        <span>© 2026 CineAgent Technologies, Inc. All rights reserved.</span>
-        <span>A Delaware corporation</span>
+        <span>© 2026 CineAgent Technologies. All rights reserved.</span>
+        <span>Bengaluru, India</span>
       </div>
     </div>
   </footer>

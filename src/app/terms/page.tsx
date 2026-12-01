@@ -41,11 +41,11 @@ export default function TermsPage() {
             <h2 className="text-lg font-medium text-fg">1. Acceptance of Terms</h2>
             <p>
               By accessing or using the website, documentation, or studio
-              production services provided by CineAgent Technologies, Inc.
-              (&ldquo;CineAgent&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;), a
-              Delaware corporation located at 548 Market St, Suite 74812, San
-              Francisco, CA 94104, you agree to be bound by these Terms of
-              Service.
+              production services provided by CineAgent Technologies
+              (&ldquo;CineAgent&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;),
+              located at Sy. No. 47/11, Velankani Drive / Doddathoguru,
+              Electronic City Phase 1, Bengaluru – 560100, you agree to be
+              bound by these Terms of Service.
             </p>
           </section>
 
@@ -101,6 +101,20 @@ export default function TermsPage() {
               >
                 our contact form
               </Link>
+              , by email at{" "}
+              <a
+                href="mailto:tanishq@jainz.tech"
+                className="text-fg underline underline-offset-4"
+              >
+                tanishq@jainz.tech
+              </a>
+              , or by phone at{" "}
+              <a
+                href="tel:7841955555"
+                className="text-fg underline underline-offset-4"
+              >
+                7841955555
+              </a>
               .
             </p>
           </section>

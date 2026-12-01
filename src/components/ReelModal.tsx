@@ -26,6 +26,15 @@ export const ReelModal: React.FC<ReelModalProps> = ({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
+
+    const video = videoRef.current;
+    if (video) {
+      video.play().catch(() => {
+        video.muted = true;
+        video.play().catch(() => {});
+      });
+    }
+
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
@@ -60,11 +69,10 @@ export const ReelModal: React.FC<ReelModalProps> = ({
           <video
             ref={videoRef}
             src={REEL_SRC}
-            poster="/assets/hero_motion_comic.jpg"
             controls
             autoPlay
             playsInline
-            preload="metadata"
+            preload="auto"
             className="h-full w-full object-contain"
           />
         </div>

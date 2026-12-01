@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import Image from "next/image";
 import { Check, Copy, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { SectionHeader } from "@/components/SectionHeader";
-import { AudioController, startSceneAudio } from "@/lib/cineAudio";
+
+const VIDEO_SRC = process.env.NEXT_PUBLIC_REEL_URL || "/videos/video.mp4";
 
 const rawScript = `SCENE 04 — EXT. NEO-SHINJUKU CANAL ALLEY — NIGHT
 
@@ -70,15 +71,11 @@ const waveform = [
   25, 10, 20, 50, 80, 95, 60, 30, 15, 25, 60, 85, 70, 40, 20, 10,
 ];
 
-const DURATION_SEC = 10;
-const SUBTITLE_WORDS =
-  "Whoever wiped the sector nine archive left no residue. They took the genesis kernels.".split(
-    " ",
-  );
-
 const formatSec = (sec: number) => {
-  const s = Math.max(0, Math.floor(sec));
-  return `0:${s < 10 ? "0" : ""}${s}`;
+  const total = Math.max(0, Math.floor(sec));
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
 };
 
 export const InteractiveShowcase: React.FC = () => {
@@ -86,74 +83,49 @@ export const InteractiveShowcase: React.FC = () => {
   const [layerId, setLayerId] = useState<LayerId>("depth");
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [progress, setProgress] = useState(0); // 0..1
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [copiedBlock, setCopiedBlock] = useState<"script" | "bible" | null>(null);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
 
-  const audioRef = useRef<AudioController | null>(null);
-
-  const stopPlayback = useCallback(() => {
-    audioRef.current?.stop();
-    audioRef.current = null;
-    setIsPlaying(false);
-  }, []);
-
-  const startPlayback = useCallback(
-    (muted: boolean) => {
-      audioRef.current?.stop();
-      if (!muted) {
-        audioRef.current = startSceneAudio({ withVoice: true });
-      }
-      setIsPlaying(true);
-    },
-    [],
-  );
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    const interval = window.setInterval(() => {
-      setProgress((prev) => {
-        const next = prev + 0.05 / DURATION_SEC;
-        if (next >= 1) {
-          stopPlayback();
-          return 0;
-        }
-        return next;
-      });
-    }, 50);
-    return () => window.clearInterval(interval);
-  }, [isPlaying, stopPlayback]);
-
-  useEffect(() => {
-    return () => {
-      audioRef.current?.stop();
-    };
-  }, []);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const handleStepChange = (nextStep: StepId) => {
-    if (nextStep !== "final" && isPlaying) {
-      stopPlayback();
+    if (nextStep !== "final" && videoRef.current && !videoRef.current.paused) {
+      videoRef.current.pause();
     }
     setStep(nextStep);
   };
 
-  const togglePlay = () => {
-    if (isPlaying) {
-      stopPlayback();
+  const togglePlay = async () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      try {
+        await video.play();
+      } catch {
+        video.muted = true;
+        setIsMuted(true);
+        await video.play().catch(() => {});
+      }
     } else {
-      startPlayback(isMuted);
+      video.pause();
     }
   };
 
   const toggleMute = () => {
     const nextMuted = !isMuted;
     setIsMuted(nextMuted);
-    if (isPlaying) {
-      audioRef.current?.stop();
-      if (!nextMuted) {
-        audioRef.current = startSceneAudio({ withVoice: true });
-      }
+    if (videoRef.current) {
+      videoRef.current.muted = nextMuted;
     }
+  };
+
+  const seekToRatio = (ratio: number) => {
+    const video = videoRef.current;
+    if (!video || !video.duration) return;
+    const target = Math.min(video.duration, Math.max(0, ratio * video.duration));
+    video.currentTime = target;
+    setCurrentTime(target);
   };
 
   const handleCopy = async (kind: "script" | "bible", text: string) => {
@@ -167,18 +139,8 @@ export const InteractiveShowcase: React.FC = () => {
   };
 
   const layer = layerViews.find((l) => l.id === layerId)!;
+  const progress = duration > 0 ? currentTime / duration : 0;
   const activeBarIndex = Math.floor(progress * waveform.length);
-  const highlightedWords = isPlaying
-    ? Math.max(1, Math.ceil(progress * SUBTITLE_WORDS.length))
-    : 0;
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setOffset({
-      x: (e.clientX - rect.left) / rect.width - 0.5,
-      y: (e.clientY - rect.top) / rect.height - 0.5,
-    });
-  };
 
   return (
     <section id="showcase" className="border-t border-line py-24 md:py-32">
@@ -314,56 +276,28 @@ export const InteractiveShowcase: React.FC = () => {
 
           {step === "final" && (
             <div>
-              <div
-                onMouseMove={handleMouseMove}
-                onMouseLeave={() => setOffset({ x: 0, y: 0 })}
-                className="relative aspect-video overflow-hidden rounded-xl bg-surface ring-1 ring-line"
-              >
-                <div
-                  className="absolute inset-0 transition-transform duration-200 ease-out"
-                  style={{
-                    transform: `scale(${isPlaying ? 1.08 + progress * 0.06 : 1.06}) translate(${offset.x * -20}px, ${offset.y * -20}px)`,
+              <div className="relative aspect-video overflow-hidden rounded-xl bg-black ring-1 ring-line">
+                <video
+                  ref={videoRef}
+                  src={VIDEO_SRC}
+                  playsInline
+                  preload="metadata"
+                  muted={isMuted}
+                  onClick={togglePlay}
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => setIsPlaying(false)}
+                  onEnded={() => setIsPlaying(false)}
+                  onLoadedMetadata={(e) => {
+                    const d = e.currentTarget.duration;
+                    if (Number.isFinite(d)) setDuration(d);
                   }}
-                >
-                  <Image
-                    src="/assets/hero_motion_comic.jpg"
-                    alt="Final composited motion-comic panel"
-                    fill
-                    sizes="(min-width: 1152px) 1088px, 100vw"
-                    className="object-cover"
-                  />
-                </div>
-
-                <div
-                  className="absolute left-[6%] top-[8%] max-w-[15rem] rounded-[1.25rem] bg-white px-4 py-3 text-black shadow-xl transition-transform duration-150 ease-out sm:max-w-xs"
-                  style={{
-                    transform: `translate(${offset.x * 30}px, ${offset.y * 30}px)`,
+                  onTimeUpdate={(e) => {
+                    setCurrentTime(e.currentTarget.currentTime);
+                    const d = e.currentTarget.duration;
+                    if (Number.isFinite(d) && d !== duration) setDuration(d);
                   }}
-                >
-                  <p className="text-[12px] font-semibold uppercase leading-snug tracking-wide sm:text-[13px]">
-                    Whoever wiped the sector nine archive left no residue. They
-                    took the genesis kernels.
-                  </p>
-                  <span className="absolute -bottom-2 left-8 h-4 w-4 rotate-45 bg-white" />
-                </div>
-
-                <div className="absolute inset-x-0 bottom-5 flex justify-center px-4">
-                  <span className="rounded bg-black/75 px-3.5 py-1.5 text-[13px] text-white/75 backdrop-blur-sm">
-                    {SUBTITLE_WORDS.map((word, idx) => (
-                      <span
-                        key={idx}
-                        className={
-                          highlightedWords > 0 && idx < highlightedWords
-                            ? "text-accent transition-colors"
-                            : "text-white/90"
-                        }
-                      >
-                        {word}
-                        {idx < SUBTITLE_WORDS.length - 1 ? " " : ""}
-                      </span>
-                    ))}
-                  </span>
-                </div>
+                  className="h-full w-full cursor-pointer object-contain"
+                />
               </div>
 
               <div className="mt-4 flex flex-col gap-4 rounded-xl border border-line px-5 py-4 sm:flex-row sm:items-center">
@@ -371,7 +305,7 @@ export const InteractiveShowcase: React.FC = () => {
                   <button
                     type="button"
                     onClick={togglePlay}
-                    aria-label={isPlaying ? "Pause scene preview" : "Play scene preview"}
+                    aria-label={isPlaying ? "Pause scene video" : "Play scene video"}
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-fg text-ink transition-colors hover:bg-white"
                   >
                     {isPlaying ? (
@@ -393,25 +327,25 @@ export const InteractiveShowcase: React.FC = () => {
                     )}
                   </button>
                   <span className="ml-1 font-mono text-[12px] tabular-nums text-muted">
-                    {formatSec(progress * DURATION_SEC)} / {formatSec(DURATION_SEC)}
+                    {formatSec(currentTime)} / {duration > 0 ? formatSec(duration) : "--:--"}
                   </span>
                 </div>
 
                 <div
                   role="slider"
-                  aria-label="Audio playback progress"
+                  aria-label="Video playback progress"
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(progress * 100)}
                   tabIndex={0}
                   onKeyDown={(e) => {
-                    if (e.key === "ArrowRight") setProgress((p) => Math.min(1, p + 0.05));
-                    if (e.key === "ArrowLeft") setProgress((p) => Math.max(0, p - 0.05));
+                    if (e.key === "ArrowRight") seekToRatio(progress + 0.05);
+                    if (e.key === "ArrowLeft") seekToRatio(progress - 0.05);
                   }}
                   className="flex h-8 flex-1 cursor-pointer items-center gap-[3px]"
                 >
                   {waveform.map((val, i) => {
-                    const isPassed = i <= activeBarIndex && (isPlaying || progress > 0);
+                    const isPassed = i <= activeBarIndex && progress > 0;
                     const pulseBoost =
                       isPlaying && Math.abs(i - activeBarIndex) <= 2 ? 18 : 0;
                     const heightPct = isPlaying
@@ -421,10 +355,14 @@ export const InteractiveShowcase: React.FC = () => {
                       <button
                         key={i}
                         type="button"
-                        aria-label={`Seek to ${Math.round((i / waveform.length) * DURATION_SEC)} seconds`}
-                        onClick={() => setProgress(i / waveform.length)}
+                        aria-label={`Seek to ${Math.round((i / waveform.length) * 100)}%`}
+                        onClick={() => seekToRatio(i / waveform.length)}
                         className={`h-full flex-1 rounded-full transition-all duration-150 ${
-                          isPassed ? "bg-accent" : isPlaying ? "bg-fg/65" : "bg-fg/25 hover:bg-fg/45"
+                          isPassed
+                            ? "bg-accent"
+                            : isPlaying
+                              ? "bg-fg/65"
+                              : "bg-fg/25 hover:bg-fg/45"
                         }`}
                         style={{ height: `${heightPct}%` }}
                       />
@@ -439,9 +377,8 @@ export const InteractiveShowcase: React.FC = () => {
                 </div>
               </div>
               <p className="mt-3 text-[13px] text-subtle">
-                Press play for synthesized score and dialogue sync, click any
-                waveform bar to seek, or move your cursor over the frame for
-                2.5D parallax.
+                Click the video or press play to watch the rendered output, and
+                click any bar to seek.
               </p>
             </div>
           )}

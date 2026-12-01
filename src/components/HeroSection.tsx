@@ -9,12 +9,14 @@ interface HeroSectionProps {
   onWatchReel: () => void;
 }
 
+const VIDEO_SRC = process.env.NEXT_PUBLIC_REEL_URL || "/videos/video.mp4";
+
 const layers = [
   {
     id: "rgb",
     label: "Final frame",
     src: "/assets/hero_motion_comic.jpg",
-    caption: "Composited panel, as it appears in the finished scene.",
+    caption: "Composited motion-comic output, playing as rendered.",
   },
   {
     id: "depth",
@@ -105,14 +107,26 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 transform: `scale(1.05) translate(${mousePos.x * -14}px, ${mousePos.y * -14}px)`,
               }}
             >
-              <Image
-                src={layer.src}
-                alt={`${layer.label}: ${layer.caption}`}
-                fill
-                priority
-                sizes="(min-width: 1152px) 1088px, 100vw"
-                className="object-cover"
-              />
+              {activeLayer === "rgb" ? (
+                <video
+                  src={VIDEO_SRC}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  preload="auto"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <Image
+                  src={layer.src}
+                  alt={`${layer.label}: ${layer.caption}`}
+                  fill
+                  priority
+                  sizes="(min-width: 1152px) 1088px, 100vw"
+                  className="object-cover"
+                />
+              )}
             </div>
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/50 to-transparent" />
           </div>
