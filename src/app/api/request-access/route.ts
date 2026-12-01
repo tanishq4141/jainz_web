@@ -16,12 +16,16 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function GET() {
   try {
-    const count = countAccessRequests();
-    return NextResponse.json({ ok: true, count });
+    const result = await countAccessRequests();
+    return NextResponse.json({ ok: true, ...result });
   } catch (err) {
-    console.error("Failed to query local database:", err);
+    console.error("Failed to query access requests:", err);
     return NextResponse.json(
-      { ok: false, error: "Database unavailable." },
+      {
+        ok: false,
+        error:
+          err instanceof Error ? err.message : "Database connection failed.",
+      },
       { status: 500 },
     );
   }
@@ -78,7 +82,7 @@ export async function POST(request: Request) {
   const createdAt = new Date().toISOString();
 
   try {
-    insertAccessRequest({
+    const { storage } = await insertAccessRequest({
       id,
       name,
       studio,
@@ -89,20 +93,26 @@ export async function POST(request: Request) {
       source,
       createdAt,
     });
-  } catch (err) {
-    console.error("Failed to save access request to SQLite:", err);
+
     return NextResponse.json(
-      { error: "Could not save your request to the local database." },
+      {
+        ok: true,
+        id,
+        createdAt,
+        storage,
+      },
+      { status: 201 },
+    );
+  } catch (err) {
+    console.error("Failed to save access request:", err);
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Could not save your request. Please check database configuration.",
+      },
       { status: 500 },
     );
   }
-
-  return NextResponse.json(
-    {
-      ok: true,
-      id,
-      createdAt,
-    },
-    { status: 201 },
-  );
 }
