@@ -13,12 +13,12 @@ const highlights = [
   {
     label: "Full technical walkthrough",
     detail:
-      "Includes the 3-minute 4K reference reel, character-bible sample schemas, and pipeline benchmarks.",
+      "Includes the reference reel, character-bible sample schemas, and pipeline benchmarks.",
   },
   {
     label: "Response window",
     detail:
-      "Every submission is stored in our intake database and reviewed within two business days.",
+      "Every submission is stored in our cloud database and reviewed within two business days.",
   },
 ];
 
@@ -29,7 +29,7 @@ export const ContactSection: React.FC = () => (
         index="05"
         eyebrow="Contact"
         title="Request platform access."
-        description="Submit your studio details or project premise directly below instead of using email. Requests are logged immediately for review."
+        description="Submit your studio details or project premise below, or reach us directly via email or phone."
       />
 
       <div className="mt-16 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
@@ -45,6 +45,28 @@ export const ContactSection: React.FC = () => (
               </p>
             </div>
           ))}
+
+          <div className="border-t border-line pt-5">
+            <h3 className="text-[15px] font-medium text-fg">Direct contact</h3>
+            <p className="mt-2 text-[14px] leading-relaxed text-muted">
+              Sy. No. 47/11, Velankani Drive / Doddathoguru, Electronic City
+              Phase 1, Bengaluru – 560100.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
+              <a
+                href="mailto:tanishq@jainz.tech"
+                className="text-fg underline underline-offset-4 transition-colors hover:text-accent"
+              >
+                tanishq@jainz.tech
+              </a>
+              <a
+                href="tel:7841955555"
+                className="text-fg underline underline-offset-4 transition-colors hover:text-accent"
+              >
+                7841955555
+              </a>
+            </div>
+          </div>
         </div>
 
         <div className="rounded-xl border border-line bg-surface p-6 sm:p-8 lg:col-span-7">

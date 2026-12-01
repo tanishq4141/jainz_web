@@ -77,6 +77,20 @@ export default function PrivacyPage() {
               >
                 our contact form
               </Link>
+              , by email at{" "}
+              <a
+                href="mailto:tanishq@jainz.tech"
+                className="text-fg underline underline-offset-4"
+              >
+                tanishq@jainz.tech
+              </a>
+              , or at{" "}
+              <a
+                href="tel:7841955555"
+                className="text-fg underline underline-offset-4"
+              >
+                7841955555
+              </a>
               .
             </p>
           </section>
@@ -84,8 +98,8 @@ export default function PrivacyPage() {
           <section className="space-y-3">
             <h2 className="text-lg font-medium text-fg">5. Corporate Entity</h2>
             <p>
-              CineAgent Technologies, Inc. · 548 Market St, Suite 74812, San
-              Francisco, CA 94104.
+              CineAgent Technologies · Sy. No. 47/11, Velankani Drive /
+              Doddathoguru, Electronic City Phase 1, Bengaluru – 560100.
             </p>
           </section>
         </div>
